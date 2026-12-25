@@ -1,11 +1,11 @@
-import { Point, free, doors } from './world'
+import { Point, free, doors, broken } from './world'
 
 // One shared 0.5 m flood per target cell, independent of horde size.
-const side = 99,
+const side = 139,
   size = side * side
-const cell = (p: Point) => Math.round(p.x * 2) + 49 + (Math.round(p.y * 2) + 49) * side
-const px = (i: number) => ((i % side) - 49) / 2
-const py = (i: number) => (Math.floor(i / side) - 49) / 2
+const cell = (p: Point) => Math.round(p.x * 2) + 69 + (Math.round(p.y * 2) + 69) * side
+const px = (i: number) => ((i % side) - 69) / 2
+const py = (i: number) => (Math.floor(i / side) - 69) / 2
 export class Streets {
   private next = new Int16Array(size)
   private queue = new Int16Array(size)
@@ -14,10 +14,10 @@ export class Streets {
   private mask = -1
   rebuild(goal: Point) {
     const start = cell(goal)
-    if (this.mask === doors.mask && start === this.last) return
-    if (this.mask !== doors.mask) {
+    if (this.mask === (doors.mask + broken.size * 1024) && start === this.last) return
+    if (this.mask !== (doors.mask + broken.size * 1024)) {
       for (let i = 0; i < size; i++) this.open[i] = +free(px(i), py(i))
-      this.mask = doors.mask
+      this.mask = (doors.mask + broken.size * 1024)
     }
     this.last = start
     this.next.fill(-1)

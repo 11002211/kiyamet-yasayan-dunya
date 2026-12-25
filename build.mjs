@@ -12,6 +12,9 @@ const result = await build({
 })
 const html = await readFile('src/index.html', 'utf8')
 const css = await readFile('src/style.css', 'utf8')
+const media = async (name)=> (await readFile("media/"+name)).toString("base64")
+const title = await media("title.webp")
+const tracks = (await Promise.all(["music","wind","blaze","guns","groan"].map(async k=>`<audio id="snd-${k}" preload="auto" src="data:audio/mpeg;base64,${await media(k+".mp3")}"></audio>`))).join("")
 const libs = new Set(
   Object.keys(result.metafile.inputs)
     .filter((k) => k.includes('node_modules/'))
@@ -39,7 +42,8 @@ await mkdir('dist', { recursive: true })
 await writeFile(
   'dist/index.html',
   html
-    .replace('/*STYLE*/', () => css)
+    .replace('/*STYLE*/', () => css.replace("TITLEART",title))
+    .replace("<!--AUDIO-->",()=>tracks)
     .replace('/*GAME*/', () => result.outputFiles[0].text)
     .replace(
       '<!--LICENSE-->',

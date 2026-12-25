@@ -57,6 +57,7 @@ test('Yakın vuruş, bekleme süresi, sargı ve kayıt', () => {
   e.y = 4
   g.attack(false)
   g.attack(false)
+  assert.equal(e.hp,3);g.step(.1,0,0,false);g.step(.1,0,0,false)
   assert.equal(e.hp, 1)
   g.hurt(16)
   g.use(2)
@@ -64,6 +65,7 @@ test('Yakın vuruş, bekleme süresi, sargı ve kayıt', () => {
   assert.equal(g.bag[2], 0)
   g.cooldown = 0
   g.attack(false)
+  g.step(.1,0,0,false);g.step(.1,0,0,false)
   assert.equal(g.kills, 1)
   g.p = { x: -1, y: 1.6 }
   g.interact()
@@ -93,7 +95,7 @@ test('Yürüyerek üç dükkân, tek seferlik yağma, çağrı ve tahliye', () =
     }
     assert.ok(distance(g.p, target) < 0.25, JSON.stringify({ p: g.p, target }))
   }
-  for (const [i, r] of rooms.entries()) {
+  for (const [i, r] of rooms.slice(0,3).entries()) {
     const door = portals[2 * i]
     walk(door.x, door.y + 1)
     assert.equal(g.near?.idx, 2 * i)
@@ -108,7 +110,7 @@ test('Yürüyerek üç dükkân, tek seferlik yağma, çağrı ve tahliye', () =
   walk(exit.x, exit.y)
   g.interact()
   assert.equal(g.alarm, 15)
-  assert.equal(g.z.length, 28)
+  assert.equal(g.z.length, 52)
   for (let i = 0; i < 155; i++) {
     if (g.z.some((e) => e.hp > 0 && distance(e, g.p) < 5)) g.attack(true)
     if (g.hp < 60) g.use(2)

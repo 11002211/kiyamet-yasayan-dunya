@@ -1,3 +1,6 @@
+import { opt, remember } from './options'
+import { inventory, lobby, preferences } from './ui'
+import { audioState, ambience } from './sound'
 import { supplies } from './game'
 import { unlock, sound } from './sound'
 import { rooms, doors, inside, portals, iso, distance } from './world'
@@ -11,7 +14,7 @@ const menu = el('menu') as HTMLDialogElement
 const fallback = el('fallback') as HTMLDialogElement
 const people = el('people') as HTMLInputElement
 const objects = el('objects') as HTMLInputElement
-const low = el('low') as HTMLInputElement
+let shooting = false, started = false, applySettings = () => { }
 const meter = new Meter()
 const input = new Input()
 let playing = false,
@@ -21,7 +24,8 @@ let playing = false,
   scheduled = 0,
   clock = 0,
   frames = 0
-let quality = location.hash === '#low',
+if (location.hash === '#low') Object.assign(opt, { quality: 0, lights: 0, shadow: 0, fog: 0, particles: 0 })
+let
   count = 0,
   amount = 80
 let timer = 0
@@ -29,11 +33,11 @@ function notice(text: string) {
   clearTimeout(timer)
   el('notice').textContent = text
   el('notice').hidden = false
-  timer = window.setTimeout(() => (el('notice').hidden = true), 1900)
+  timer = window.setTimeout(() => (el('notice').hidden = true), 3000)
 }
 function stop() {
   cancelAnimationFrame(scheduled)
-  input.clear()
+  shooting = false; input.clear()
   last = clock = frames = 0
 }
 function fail(message: string) {
@@ -65,7 +69,7 @@ async function start() {
   const context = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts)
   const gl = context ? new WebGLRenderer() : new CanvasRenderer()
   if (!context) {
-    quality = true
+    opt.quality = 0
     notice('WebGL yok · Canvas modu')
   }
   const backend = context ? context.getParameter(context.VERSION) : 'Canvas 2D (WebGL yok)'
@@ -83,22 +87,33 @@ async function start() {
   const g = scene.game
   const pack = el('pack') as HTMLDialogElement,
     finish = el('finish') as HTMLDialogElement
-  const key = 'kiyamet.son-mahalle.v2'
+  const key = 'kiyamet.son-mahalle.v3'
+  let stored = ''
+  const appearance = () => {
+    scene.zoom = opt.zoom
+    document.documentElement.style.setProperty('--btn', String(opt.size / 100))
+    el('shade').hidden = opt.quality === 0 && !opt.fog
+  }
+  appearance()
+  audioState(g, false)
   g.effect = sound
   g.tell = notice
   document.addEventListener('pointerdown', unlock, { passive: true, capture: true })
-  try {
-    const data = localStorage.getItem(key)
-    if (data) {
-      g.restore(data)
-      notice('Kayıttan devam ediliyor')
+  try { stored = localStorage.getItem(key) || '' } catch { }
+  lobby(!!stored, (cont) => {
+    if (cont) {
+      try { g.restore(stored) } catch { el('continue').textContent = 'Kayıt açılamadı'; return }
     }
-  } catch {
-    doors.mask = 0
-    notice('Kayıt açılamadı')
-  }
+    started = playing = true
+    el('home').hidden = true
+    document.body.classList.remove('lobby')
+    audioState(g, true)
+    resize(); hud(); save()
+    notice(cont ? 'Kayıt yüklendi' : 'Kanal 07 · Turuncu oku takip et')
+  })
   let saved = 0
   function save(manual = false) {
+    if (!started) return
     try {
       if (g.status === 'live') localStorage.setItem(key, g.save())
       else localStorage.removeItem(key)
@@ -113,9 +128,10 @@ async function start() {
     restarting = true
     try {
       localStorage.removeItem(key)
-    } catch {}
-    location.reload()
+    } catch { }
+    location.hash = 'play'; location.reload()
   }
+  el('homeBtn').onclick = el('finishMenu').onclick = () => { save(); restarting = true; location.hash = ''; location.reload() }
   el('again').onclick = restart
   el('restart').onclick = () => {
     if (el('restart').textContent === 'Emin misin?') restart()
@@ -130,8 +146,9 @@ async function start() {
   })
   const items = ['eat', 'drink', 'heal']
   const syncBag = () => {
+    inventory(g, syncBag)
     el('cargo').textContent =
-      rooms.map((r, i) => (g.claimed.includes(i) ? '✓ ' : '○ ') + r.item).join('   ') +
+      rooms.slice(0, 3).map((r, i) => (g.claimed.includes(i) ? '✓ ' : '○ ') + r.item).join('   ') +
       ' · ' +
       g.ammo +
       ' mermi'
@@ -152,15 +169,15 @@ async function start() {
   }
   items.forEach(
     (id, i) =>
-      (el(id).onclick = () => {
-        g.use(i)
-        syncBag()
-        save()
-      }),
+    (el(id).onclick = () => {
+      g.use(i)
+      syncBag()
+      save()
+    }),
   )
   el('bag').onclick = () => {
     stop()
-    syncBag()
+    audioState(g, true, true); syncBag()
     el('restart').textContent = 'Baştan başla'
     el('save').textContent = 'Kaydet'
     pack.showModal()
@@ -173,10 +190,17 @@ async function start() {
     save()
     hud()
   }
-  el('gun').onpointerdown = () => g.attack(true)
+  const fire = el('gun')
+  fire.onpointerdown = e => { fire.setPointerCapture(e.pointerId); shooting = true; g.attack(true) }
+  fire.onpointerup = fire.onpointercancel = fire.onlostpointercapture = () => { shooting = false }
+  window.addEventListener('blur', () => { shooting = false })
+  el('reload').onpointerdown = () => g.reload()
+  for (const id of ['gun', 'bat']) {
+    const k = document.createElement('small'); k.id = id + 'Name'; el(id).append(k)
+  }
   el('bat').onpointerdown = () => g.attack(false)
   window.addEventListener('keydown', (e) => {
-    if (pack.open || menu.open || fallback.open || finish.open || e.repeat) return
+    if (!started || pack.open || menu.open || fallback.open || finish.open || e.repeat) return
     if (e.code === 'KeyE') g.interact()
     if (e.code === 'Space' || e.code === 'KeyF') g.attack(e.code === 'KeyF')
     if (e.code === 'KeyB') el('bag').click()
@@ -188,9 +212,13 @@ async function start() {
   function hud() {
     nextHud = g.clock + 0.09
     label('hp', String(g.hp))
-    ;(el('meter') as HTMLMeterElement).value = g.hp
+      ; (el('meter') as HTMLMeterElement).value = g.hp
     el('bag').classList.toggle('urgent', g.water < 20 || g.food < 20 || g.hp < 35)
-    label('ammo', String(g.ammo))
+    label('ammo', g.action === 'reload' ? 'Doluyor' : g.ammo + '/' + g.reserve[g.firearm])
+    label('batName', ['Sopa', 'Levye', 'Balta'][g.melee])
+    label('gunName', ['Tabanca', 'Pompalı', 'Tüfek'][g.firearm - 3])
+    el('energy').style.transform = 'scaleX(' + g.stamina / 100 + ')'
+    el('shade').classList.toggle('indoor', rooms.some(r => inside(g.p, r)))
     el('gun').classList.toggle('empty', !g.ammo)
     const a = g.near
     el('action').hidden = !a
@@ -204,33 +232,37 @@ async function start() {
     label('metres', Math.ceil(distance(g.p, dest)) + ' m')
     el('damage').hidden = g.hit < 0.29
     if (g.clock - saved > 12) save()
+    if (g.status === 'dead' && g.down < .62) return
     if (g.status !== 'live' && !finish.open) {
+      audioState(g, false)
       stop()
       save()
       label('result', g.status === 'won' ? 'Tahliye tamamlandı' : 'Hayatta kalamadın')
       label(
         'score',
         Math.floor(g.clock) +
-          ' sn · ' +
-          g.kills +
-          ' zombi · ' +
-          g.claimed.filter((i) => i < 3).length +
-          '/3 malzeme',
+        ' sn · ' +
+        g.kills +
+        ' zombi · ' +
+        g.claimed.filter((i) => i < 3).length +
+        '/3 malzeme',
       )
       finish.showModal()
     }
   }
+  let jsMax = 0, drawMax = 0, deadline = 0
+  const diag = () => 'En uzun işlem · oyun ' + jsMax.toFixed(1) + ' / çizim ' + drawMax.toFixed(1) + ' ms'
   const config = () => [
-    'KIYAMET · Son Mahalle v0.2.0',
+    'KIYAMET · Son Mahalle v0.3.0',
     'PixiJS ' + VERSION + ' · ' + backend,
     navigator.userAgent,
     innerWidth + '×' + innerHeight + ' CSS · ' + canvas.width + '×' + canvas.height + ' px',
-    'Kalite ' + (quality ? 'düşük' : 'standart') + ' · yakınlık ' + scene.zoom.toFixed(2),
+    'Kalite ' + ['düşük', 'standart', 'yüksek'][opt.quality] + ' · yakınlık ' + scene.zoom.toFixed(2),
     'Zombi ' + (g.z.length - g.kills) + ' · ek karakter ' + count + ' · ek nesne ' + amount,
-    'WebGL kaybı ' + losses,
+    'WebGL kaybı ' + losses, diag(),
   ]
   function reset() {
-    meter.clear()
+    meter.clear(); jsMax = drawMax = deadline = 0
     stop()
     el('rate').textContent = '–'
     el('stats').textContent = 'Ölçülüyor…'
@@ -238,17 +270,18 @@ async function start() {
   }
   function resize() {
     const scale = Math.min(
-      quality ? 0.75 : 1.35,
+      [.78, 1.4, 2][opt.quality] * opt.scale / 100,
       devicePixelRatio || 1,
-      Math.sqrt((quality ? 400000 : 950000) / (innerWidth * innerHeight)),
+      Math.sqrt(([450000, 1100000, 1700000][opt.quality] * opt.scale / 100) / (innerWidth * innerHeight)),
     )
     gl.resize(innerWidth, innerHeight, scale)
     reset()
   }
   function resume() {
     stop()
+    audioState(g, started, document.hidden || pack.open || menu.open || fallback.open)
     if (
-      playing &&
+      started && playing &&
       !document.hidden &&
       !pack.open &&
       !finish.open &&
@@ -259,9 +292,12 @@ async function start() {
       scheduled = requestAnimationFrame(tick)
   }
   function stats() {
-    el('stats').textContent = [context ? 'WebGL' : 'Canvas 2D', ...meter.summary()].join('\n')
+    el('stats').textContent = [context ? 'WebGL' : 'Canvas 2D', ...meter.summary(), diag(), 'WebGL kaybı ' + losses].join('\n')
   }
   function tick(now: number) {
+    if (last && now < deadline - 1.5) { scheduled = requestAnimationFrame(tick); return }
+    const target = 1000 / opt.fps
+    deadline = last && now - deadline < target ? deadline + target : now + target
     const dt = last ? now - last : 0
     last = now
     if (dt > 0) {
@@ -277,8 +313,14 @@ async function start() {
       }
     }
     try {
+      const then = performance.now()
+      if (shooting) g.attack(true)
       scene.step(Math.min(dt * 0.001, 0.1), input.x, input.y, input.run, innerWidth, innerHeight)
+      ambience()
+      const drawn = performance.now()
+      jsMax = Math.max(jsMax, drawn - then)
       gl.render(scene.root)
+      drawMax = Math.max(drawMax, performance.now() - drawn)
       if (g.clock >= nextHud || g.status !== 'live') hud()
       if (playing && !finish.open) scheduled = requestAnimationFrame(tick)
     } catch (e) {
@@ -302,7 +344,8 @@ async function start() {
     stop()
     people.value = String(count)
     objects.value = String(amount)
-    low.checked = quality
+    audioState(g, started, true)
+    applySettings = preferences()
     labels()
     menu.showModal()
   }
@@ -311,11 +354,11 @@ async function start() {
   el('apply').onclick = () => {
     count = people.valueAsNumber
     amount = objects.valueAsNumber
-    quality = low.checked
+    applySettings(); appearance()
     scene.load(count, amount)
     resize()
     menu.close()
-    notice('Yeni ölçüm başladı')
+    if (started) notice('Ayarlar kaydedildi')
   }
   el('fps').onclick = () => {
     const s = el('stats')
@@ -341,13 +384,14 @@ async function start() {
           fallback.close()
           notice('Rapor kopyalandı')
         }
-      } catch {}
+      } catch { }
     }
   }
   function zoom(by: number) {
-    scene.zoom = Math.max(0.7, Math.min(1.9, Math.round((scene.zoom + by) * 100) / 100))
+    scene.zoom = Math.max(0.7, Math.min(2.2, Math.round((scene.zoom + by) * 100) / 100))
+    opt.zoom = scene.zoom; remember()
     el('minus').toggleAttribute('disabled', scene.zoom <= 0.701)
-    el('plus').toggleAttribute('disabled', scene.zoom >= 1.899)
+    el('plus').toggleAttribute('disabled', scene.zoom >= 2.199)
   }
   el('plus').onclick = () => zoom(0.15)
   el('minus').onclick = () => zoom(-0.15)
@@ -360,9 +404,11 @@ async function start() {
   })
   scene.load(count, amount)
   if (!lost) {
-    playing = true
-    resize()
     el('error').hidden = true
+    if (location.hash === '#play') {
+      location.hash = ''
+      el('new').click()
+    }
   }
 }
 start().catch((e) => {
