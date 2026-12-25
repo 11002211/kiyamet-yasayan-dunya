@@ -268,6 +268,52 @@ function person(hero: boolean, frame: number) {
   rect(1, -34, 6, 3, '#d5a577')
   rect(-5, -29, 11, 3, dark)
 }
+function infected(f: number) {
+  oval(0, 0, 15, 5, shadow)
+  for (const s of [-1, 1]) {
+    rect(-4 + s * 5, -17, 7, 14 + f * s, '#373941')
+    rect(-4 + s * 5, -5 + f * s, 9, 5, '#251f28')
+  }
+  poly(dark, -10, -17, -7, -34, 5, -34, 11, -16)
+  poly('#734447', -9, -17, -7, -32, 4, -32, 9, -14, 2, -17, -3, -14)
+  rect(-5, -32, 7, 13, '#49343a')
+  rect(-8, -29, 6, 4, '#a05543')
+  rect(0, -41, 16, 14, dark)
+  rect(1, -39, 13, 11, '#8f9e70')
+  rect(4, -37, 10, 7, '#b2b885')
+  rect(9, -31, 7, 5, '#582c2c')
+  rect(6, -35, 10, 3, '#412526')
+  rect(8, -35, 3, 2, '#ffdd68')
+  rect(14, -35, 2, 2, '#ffb436')
+  for (const s of [-1, 1]) {
+    const y = -26 + s * 4 + f
+    rect(-6, y, 15, 5, '#87433c')
+    rect(7, y, 13, 4, '#809265')
+    rect(18, y - 2, 6, 5, '#acb780')
+  }
+}
+function roomFloor(k: string) {
+  const accent = k === 'market' ? '#e07d43' : k === 'eczane' ? '#46c8ad' : '#eab749'
+  flat(() => {
+    rect(-65, -65, 130, 130, dark)
+    for (let i = -4; i < 4; i++)
+      for (let j = -4; j < 4; j++) rect(i * 16, j * 16, 15.5, 15.5, (i + j) % 2 ? '#817464' : '#aa9275')
+    rect(-19, 37, 38, 27, accent)
+  })
+  for (const s of [-1, 1]) {
+    c.save()
+    c.transform(s, -0.5, 0, 1, -128 * s, 0)
+    rect(0, -50, 128, 50, s === 1 ? '#42515a' : '#33454e')
+    rect(0, -51, 128, 5, accent)
+    rect(10, -40, 42, 31, dark)
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < 6; i++) rect(13 + i * 6, -37 + j * 9, 4, 6, (j + i) % 3 ? accent : cream)
+    rect(66, -36, 44, 22, '#d1bfa0')
+    rect(69, -33, 38, 16, accent)
+    c.restore()
+  }
+}
+
 export function artwork() {
   const art: Record<string, Texture> = {}
   function paint(k: string, w: number, h: number, foot: number, fn: () => void) {
@@ -284,6 +330,110 @@ export function artwork() {
     t.source.scaleMode = 'nearest'
     art[k] = t
   }
+  for (const f of [-1, 0, 1]) {
+    paint('z' + f, 58, 60, 49, () => infected(3 * f))
+    for (const action of ['club', 'gun', 'bat'])
+      paint(action + f, 92, 74, 62, () => {
+        person(true, 3 * f)
+        rect(-10, -31, 5, 17, '#383a32')
+        rect(-10, -30, 4, 5, '#b59a60')
+        rect(-5, -40, 9, 2, '#ffcf79')
+        rect(-3, -27, 3, 7, '#fcbe53')
+        rect(-7, -19, 14, 3, '#3b312b')
+        rect(1, -19, 4, 3, '#c0ac81')
+        c.save()
+        c.translate(7, -21 + f)
+        if (action === 'gun') {
+          rect(0, -5, 13, 6, '#ec832d')
+          rect(10, -5, 6, 6, '#322d29')
+          rect(13, -9, 14, 6, dark)
+          rect(13, -9, 13, 2, '#acb2ad')
+          poly('#ffb434', 27, -9, 39, -15, 35, -8, 44, -6, 34, -4, 39, 2, 27, -4)
+        } else {
+          c.rotate(action === 'bat' ? 1.4 : 0.32)
+          rect(0, -26, 6, 30, '#473026')
+          rect(1, -25, 4, 21, '#bd8750')
+          rect(1, -24, 2, 19, '#ffcf8d')
+          rect(0, -16, 6, 3, '#978076')
+          rect(-2, -3, 9, 6, dark)
+        }
+        c.restore()
+      })
+  }
+  for (const k of ['market', 'eczane', 'bufe']) paint(k + 'Inside', 272, 200, 124, () => roomFloor(k))
+  paint('sill', 272, 104, 30, () => {
+    for (const s of [-1, 1])
+      plane(s, -128 * s, 0, () => {
+        for (const x of [0, 87]) {
+          rect(x, -12, 41, 13, dark)
+          rect(x, -11, 41, 3, '#dcc098')
+          rect(x, -7, 41, 7, '#786959')
+          for (let j = 0; j < 3; j++) rect(x + 3 + j * 14, -7, 1, 6, '#454242')
+        }
+        rect(41, -7, 46, 6, s === 1 ? '#e7ad54' : '#599ea9')
+      })
+  })
+  paint('desk', 150, 100, 62, () => box(0, 0, 21, 8, 19, '#c09663', '#945941', '#6e4232'))
+  paint('shelf', 150, 100, 62, () => box(0, 0, 7, 23, 24, '#b3a483', '#826550', '#554536'))
+  for (const s of [-1, 1])
+    paint(s === 1 ? 'door' : 'window', 60, 85, 63, () => {
+      plane(s, -s * 23, -11.5, () => {
+        rect(0, -47, 46, 47, dark)
+        rect(3, -45, 40, 44, s === 1 ? '#975736' : '#5da7b4')
+        rect(7, -41, 32, 19, s === 1 ? '#613926' : '#9adad6')
+        if (s === 1) {
+          rect(30, -18, 8, 4, cream)
+          rect(7, -15, 18, 10, '#654331')
+        } else {
+          rect(21, -47, 4, 47, dark)
+          rect(0, -24, 46, 4, dark)
+        }
+      })
+    })
+  paint('case', 60, 50, 34, () => {
+    box(0, 0, 10, 13, 13, '#ffcb61', '#cb7b2e', '#7c4430')
+    rect(-4, -10, 9, 8, dark)
+    rect(-2, -9, 5, 5, cream)
+  })
+  paint('radio', 156, 140, 95, () => {
+    oval(0, 0, 72, 35, '#37ebbc50')
+    oval(0, 0, 57, 27, '#113f44bb')
+    box(0, 0, 16, 21, 29, '#61827a', '#3f5752', '#233d40')
+    rect(10, -82, 3, 54, dark)
+    rect(9, -83, 5, 5, '#ff8359')
+    rect(-20, -23, 18, 9, '#8effcc')
+    for (let i = 0; i < 4; i++) rect(5, -18 + i * 4, 13, 2, dark)
+  })
+  paint('mark', 32, 32, 16, () => {
+    poly('#352619', 0, -14, 14, 0, 0, 14, -14, 0)
+    poly('#ffd368', 0, -11, 11, 0, 0, 11, -11, 0)
+    rect(-2, -7, 4, 8, dark)
+    rect(-2, 3, 4, 3, dark)
+  })
+  paint('alert', 16, 24, 22, () => {
+    rect(-2, -18, 5, 11, '#ff5338')
+    rect(-2, -5, 5, 5, cream)
+  })
+  paint('slash', 110, 80, 40, () =>
+    poly('#fff1b9df', -51, 6, -29, 22, 4, 25, 41, 10, 53, -16, 44, 17, 7, 32, -29, 26),
+  )
+  paint('line', 10, 4, 2, () => rect(-5, -1, 10, 2, '#ffdf8c'))
+  paint('forest', 648, 328, 164, () => {
+    flat(() => {
+      rect(-161, -161, 322, 322, '#253b39')
+      for (let i = 0; i < 260; i++)
+        rect(rand() * 320 - 160, rand() * 320 - 160, 4 + rand() * 9, 7, '#47604866')
+    })
+    for (let j = -6; j < 7; j++)
+      for (let i = -6; i < 7; i++) {
+        if (Math.abs(i) + Math.abs(j) > 6) continue
+        c.save()
+        c.translate(i * 44 + rand() * 16, j * 19 + rand() * 7)
+        c.scale(0.5, 0.5)
+        prop('tree')
+        c.restore()
+      }
+  })
   paint('floor', 644, 324, 162, floor)
   for (const k of ['market', 'bufe', 'eczane', 'apart']) paint(k, 320, 352, 270, () => building(k))
   for (const k of ['crate', 'car', 'lamp', 'tree', 'bin', 'barrier'])

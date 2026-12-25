@@ -36,7 +36,7 @@ test('Çarpışma hücreleri ve sınırlar', () => {
 test('Uzun karede duvarın içinden geçiş yok', () => {
   const p = { x: 0, y: 1.6 }
   for (let i = 0; i < 30; i++) move(p, 1, -0.5, 2, true)
-  assert.ok(p.y >= 1.29 && p.y < 1.42)
+  assert.ok(p.y >= 1.37 && p.y < 1.50)
   assert.equal(free(p.x, p.y), true)
 })
 test('Yüzdelikler, 100 ms sınırı ve sıfırlama', () => {

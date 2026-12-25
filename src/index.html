@@ -8,14 +8,29 @@
 <style>/*STYLE*/</style>
 </head>
 <body>
-<canvas id="game" aria-label="Son Mahalle izometrik test alanı"></canvas>
+<canvas id="game" aria-label="Son Mahalle hayatta kalma alanı"></canvas>
 <div id="shade"></div>
 <header>
   <div id="brand"><i></i><div>KIYAMET<small>SON MAHALLE</small></div></div>
+<div id="health"><strong>♥ <span id="hp">100</span></strong><meter min="0" max="100" value="100" id="meter"></meter></div>
+<button id="bag" aria-label="Çanta ve duraklat"><svg viewBox="0 0 24 24"><path d="M9 6V3h6v3M5 21V10a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v11ZM5 13h14m-10 0v3"/></svg></button>
   <button id="fps" aria-label="Performans ölçümleri" aria-expanded="false"><b id="rate">–</b> FPS</button>
   <button id="copy" aria-label="Raporu kopyala" title="Raporu kopyala"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V4q0-2-2-2H5Q3 2 3 4v11q0 2 2 2"/></svg></button>
   <button id="settings" aria-label="Test ayarları"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.4"/><circle cx="14" cy="17" r="2.4"/></svg></button>
 </header>
+<div id="mission"><span id="direction">➤</span><span id="task"></span><span id="metres"></span></div>
+<div id="damage" hidden></div>
+<button id="bat" aria-label="Sopa"><svg viewBox="0 0 32 32"><path d="M5 27 16 16 24 5Q29 1 30 7L18 18 7 29M4 26l4 4M12 20l2 2M15 17l2 2"/></svg></button>
+<button id="gun" aria-label="Tabanca"><svg viewBox="0 0 32 24"><path d="M3 4h26v7H14l-3 10H3l4-10H3ZM18 11v5h-5M21 4V2M8 7h5"/></svg><span id="ammo"></span></button>
+<button id="action" hidden></button>
+<dialog id="pack">
+<section><h2>Çanta</h2><button id="back" aria-label="Devam">×</button></section>
+<div id="cargo"></div>
+<button id="eat"></button><button id="drink"></button><button id="heal"></button>
+<p id="tip">Sopa sessizdir. Silah ve kırılan cam zombileri çeker. En yakın açık hedefe otomatik nişan alırsın.</p>
+<section><button id="restart">Baştan başla</button><button id="save">Kaydet</button></section>
+</dialog>
+<dialog id="finish"><small>SON MAHALLE</small><h2 id="result"></h2><p id="score"></p><button id="again" class="primary">Yeniden oyna</button></dialog>
 <aside id="stats" hidden></aside>
 <div id="pad" aria-label="Hareket kolu"><div id="knob"></div></div>
 <button id="run" aria-label="Basılı tutarak koş"><svg viewBox="0 0 32 32"><circle cx="21" cy="5" r="3" fill="currentColor" stroke="none"/><path d="m6 15 5-5 6 1 5 5h5M17 11l-5 9-3 5H3m10-7 7 4 2 7"/></svg></button>
@@ -23,8 +38,8 @@
 <div id="notice" role="status" hidden></div>
 <dialog id="menu">
   <section><h2>Test ayarları</h2><button id="close" aria-label="Kapat">×</button></section>
-  <label for="people">Hareketli karakter <output id="count"></output></label>
-  <input id="people" type="range" value="8" min="0" max="120" step="4">
+  <label for="people">Ek test karakteri <output id="count"></output></label>
+  <input id="people" type="range" value="0" min="0" max="120" step="4">
   <label for="objects">Ek çevre nesnesi <output id="amount"></output></label>
   <input id="objects" type="range" value="80" min="0" max="800" step="40">
   <label for="low">Düşük grafik kalitesi<input id="low" type="checkbox"></label>
