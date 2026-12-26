@@ -12,9 +12,15 @@ const result = await build({
 })
 const html = await readFile('src/index.html', 'utf8')
 const css = await readFile('src/style.css', 'utf8')
-const media = async (name)=> (await readFile("media/"+name)).toString("base64")
-const title = await media("title.webp")
-const tracks = (await Promise.all(["music","wind","blaze","guns","groan"].map(async k=>`<audio id="snd-${k}" preload="auto" src="data:audio/mpeg;base64,${await media(k+".mp3")}"></audio>`))).join("")
+const media = async (name) => (await readFile('media/' + name)).toString('base64')
+const title = await media('title.webp')
+const tracks = (
+  await Promise.all(
+    'music wind blaze groan battle hunt quiet rescue unease storm bat pistol rifle shotgun rack radio steps infected glass'
+      .split(' ')
+      .map(async (k) => `<script type="text/plain" id="snd-${k}">${await media(k + '.mp3')}</script>`),
+  )
+).join('')
 const libs = new Set(
   Object.keys(result.metafile.inputs)
     .filter((k) => k.includes('node_modules/'))
@@ -24,14 +30,7 @@ let notices = ''
 for (const lib of libs) {
   const info = JSON.parse(await readFile(lib + '/package.json', 'utf8'))
   notices += info.name + ' ' + info.version + ' ' + info.license + '\n'
-  for (const f of [
-    'LICENSE',
-    'LICENSE.md',
-    'LICENSE.txt',
-    'LICENSE-MIT',
-    'license',
-    'LICENSE-MIT.txt',
-  ]) {
+  for (const f of ['LICENSE', 'LICENSE.md', 'LICENSE.txt', 'LICENSE-MIT', 'license', 'LICENSE-MIT.txt']) {
     try {
       notices += (await readFile(lib + '/' + f, 'utf8')) + '\n'
       break
@@ -42,8 +41,8 @@ await mkdir('dist', { recursive: true })
 await writeFile(
   'dist/index.html',
   html
-    .replace('/*STYLE*/', () => css.replace("TITLEART",title))
-    .replace("<!--AUDIO-->",()=>tracks)
+    .replace('/*STYLE*/', () => css.replace('TITLEART', title))
+    .replace('<!--AUDIO-->', () => tracks)
     .replace('/*GAME*/', () => result.outputFiles[0].text)
     .replace(
       '<!--LICENSE-->',

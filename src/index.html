@@ -21,8 +21,8 @@
   <button id="credits">Jenerik</button>
   </nav>
  </main>
- <div id="edition">AŞAMA 03 &nbsp; / &nbsp; v0.3.0</div>
- <div id="story" hidden><small id="chapter"></small><h2 id="storyline"></h2><button id="skip">Atla ›</button></div>
+ <button id="replay">▷ Açılışı izle</button><div id="edition">AŞAMA 04 &nbsp; / &nbsp; v0.4.0</div>
+ <canvas id="film" hidden></canvas><div id="story" hidden><button id="pause">Duraklat</button><small id="chapter"></small><h2 id="storyline"></h2><button id="skip">Atla ›</button></div>
 </div>
 <dialog id="info"><section><h2 id="infoTitle"></h2><button id="infoClose">×</button></section><div id="help"></div></dialog>
 <button id="reload" aria-label="Şarjör değiştir"><svg viewBox="0 0 24 24"><path d="M5 9a8 8 0 1 1-1 6M5 3v6h6"/></svg></button>
@@ -38,13 +38,13 @@
   <button id="settings" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.4"/><circle cx="14" cy="17" r="2.4"/></svg></button>
 </header>
 <div id="mission"><span id="direction">➤</span><span id="task"></span><span id="metres"></span></div>
-<div id="damage" hidden></div>
+<canvas id="map" width="180" height="112" hidden></canvas><div id="needs"></div><div id="damage" hidden></div>
 <button id="bat" aria-label="Sopa"><svg viewBox="0 0 32 32"><path d="M5 27 16 16 24 5Q29 1 30 7L18 18 7 29M4 26l4 4M12 20l2 2M15 17l2 2"/></svg></button>
 <button id="gun" aria-label="Tabanca"><svg viewBox="0 0 32 24"><path d="M3 4h26v7H14l-3 10H3l4-10H3ZM18 11v5h-5M21 4V2M8 7h5"/></svg><span id="ammo"></span></button>
 <button id="action" hidden></button>
 <dialog id="pack">
 <section><h2>Duraklatıldı · Çanta</h2><button id="back" aria-label="Devam">×</button></section>
-<div id="arms"></div><div id="cargo"></div>
+<button id="full" hidden>Tam ekran</button><div id="arms"></div><div id="cargo"></div>
 <button id="eat"></button><button id="drink"></button><button id="heal"></button>
 <label id="routing">Yol tarifi<select id="route"></select></label><div id="notes"></div><p id="tip">Sopa sessizdir. Silah ve kırılan cam zombileri çeker. Zombi kollarını kaldırdığında vur.</p>
 <section><button id="restart">Baştan başla</button><button id="homeBtn">Ana menü</button><button id="save">Kaydet</button></section>
@@ -57,12 +57,12 @@
 <div id="notice" role="status" hidden></div>
 <dialog id="menu">
   <section><h2>Ayarlar</h2><button id="close" aria-label="Kapat">×</button></section>
-  <div id="preferences"></div><details><summary>Performans testi</summary><label for="people">Ek test karakteri <output id="count"></output></label>
+  <div id="tabs"></div><div id="scroll"><div id="preview" hidden><i>●</i><i>⚔</i></div><div id="preferences"></div><details id="stress"><summary>Performans testi</summary><label for="people">Ek test karakteri <output id="count"></output></label>
   <input id="people" type="range" value="0" min="0" max="120" step="4">
   <label for="objects">Ek çevre nesnesi <output id="amount"></output></label>
   <input id="objects" type="range" value="80" min="0" max="800" step="40">
-</details>
-  <p>Uyguladığında ölçüm yeniden başlar.</p>
+</details></div>
+  <small id="dirty"></small>
   <button class="primary" id="apply">Uygula</button>
 </dialog>
 <dialog id="fallback"><h2>Performans raporu</h2><p>Panoya erişilemedi. Metni seçip kopyala.</p><textarea id="report" readonly></textarea><button class="primary" id="done">Kapat</button></dialog>
